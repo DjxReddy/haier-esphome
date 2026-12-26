@@ -601,14 +601,18 @@ haier_protocol::HaierMessage HonClimate::get_control_message() {
 
 
       
+uint8_t eye_byte = 0x00;
 if (this->pending_human_sensing_.has_value()) {
   uint8_t mode = this->pending_human_sensing_.value();
-  out_data->human_sensing_status = mode;
+  if (mode == 1) eye_byte = 0x47;
+  else if (mode == 2) eye_byte = 0x87;
   this->current_human_sensing_ = mode;
   this->pending_human_sensing_.reset();
 } else {
-  out_data->human_sensing_status = this->current_human_sensing_;
+  if (this->current_human_sensing_ == 1) eye_byte = 0x47;
+  else if (this->current_human_sensing_ == 2) eye_byte = 0x87;
 }
+control_out_buffer[9] = eye_byte;
       
 
       
@@ -999,9 +1003,16 @@ haier_protocol::HandlerError HonClimate::process_status_message_(const uint8_t *
     this->health_mode_ = packet.control.health_mode == 1 ? SwitchState::ON : SwitchState::OFF;
     should_publish = should_publish || (old_health_mode != this->get_health_mode());
   }
-    if (!this->pending_human_sensing_.has_value()) {
-  this->current_human_sensing_ = packet.control.human_sensing_status;
-    }
+if (!this->pending_human_sensing_.has_value()) {
+  uint8_t raw_eye = packet_buffer[9];
+  if (raw_eye == 0x47) {
+    this->current_human_sensing_ = 1;
+  } else if (raw_eye == 0x87) {
+    this->current_human_sensing_ = 2;
+  } else {
+    this->current_human_sensing_ = 0;
+  }
+}
     
   {
     CleaningState new_cleaning;
