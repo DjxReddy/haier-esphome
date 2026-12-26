@@ -604,16 +604,10 @@ haier_protocol::HaierMessage HonClimate::get_control_message() {
 if (this->pending_human_sensing_.has_value()) {
   uint8_t mode = this->pending_human_sensing_.value();
   out_data->human_sensing_status = mode;
-  if (mode > 0) {
-    out_data->horizontal_swing_mode = 7; // Активируем авто-жалюзи (дает байт 0x47 или 0x87)
-  }
   this->current_human_sensing_ = mode;
   this->pending_human_sensing_.reset();
 } else {
   out_data->human_sensing_status = this->current_human_sensing_;
-  if (this->current_human_sensing_ > 0) {
-    out_data->horizontal_swing_mode = 7;
-  }
 }
       
 
