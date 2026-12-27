@@ -600,20 +600,7 @@ haier_protocol::HaierMessage HonClimate::get_control_message() {
     }
 
 
-      
-uint8_t eye_byte = 0x00;
-if (this->pending_human_sensing_.has_value()) {
-  uint8_t mode = this->pending_human_sensing_.value();
-  if (mode == 1) eye_byte = 0x47;
-  else if (mode == 2) eye_byte = 0x87;
-  this->current_human_sensing_ = mode;
-  this->pending_human_sensing_.reset();
-} else {
-  if (this->current_human_sensing_ == 1) eye_byte = 0x47;
-  else if (this->current_human_sensing_ == 2) eye_byte = 0x87;
-}
-control_out_buffer[9] = eye_byte;
-      
+
 
       
     // Set swing mode
@@ -706,6 +693,22 @@ control_out_buffer[9] = eye_byte;
   return haier_protocol::HaierMessage(haier_protocol::FrameType::CONTROL,
                                       (uint16_t) hon_protocol::SubcommandsControl::SET_GROUP_PARAMETERS,
                                       control_out_buffer, this->real_control_packet_size_);
+
+
+
+      
+uint8_t val = 0x00;
+if (this->pending_human_sensing_.has_value()) {
+  this->current_human_sensing_ = this->pending_human_sensing_.value();
+  this->pending_human_sensing_.reset();
+}
+if (this->current_human_sensing_ == 1) val = 0x47;
+else if (this->current_human_sensing_ == 2) val = 0x87;
+control_out_buffer[7] = val;
+      
+
+
+
 }
 
 void HonClimate::process_alarm_message_(const uint8_t *packet, uint8_t size, bool check_new) {
@@ -1003,15 +1006,11 @@ haier_protocol::HandlerError HonClimate::process_status_message_(const uint8_t *
     this->health_mode_ = packet.control.health_mode == 1 ? SwitchState::ON : SwitchState::OFF;
     should_publish = should_publish || (old_health_mode != this->get_health_mode());
   }
+
+    
 if (!this->pending_human_sensing_.has_value()) {
-  uint8_t raw_eye = packet_buffer[9];
-  if (raw_eye == 0x47) {
-    this->current_human_sensing_ = 1;
-  } else if (raw_eye == 0x87) {
-    this->current_human_sensing_ = 2;
-  } else {
-    this->current_human_sensing_ = 0;
-  }
+  uint8_t b = packet_buffer[9];
+  this->current_human_sensing_ = (b == 0x47) ? 1 : ((b == 0x87) ? 2 : 0);
 }
     
   {
