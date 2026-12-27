@@ -690,13 +690,8 @@ haier_protocol::HaierMessage HonClimate::get_control_message() {
   this->display_status_ = (SwitchState) ((uint8_t) this->display_status_ & 0b01);
   out_data->health_mode = this->get_health_mode() ? 1 : 0;
   this->health_mode_ = (SwitchState) ((uint8_t) this->health_mode_ & 0b01);
-  return haier_protocol::HaierMessage(haier_protocol::FrameType::CONTROL,
-                                      (uint16_t) hon_protocol::SubcommandsControl::SET_GROUP_PARAMETERS,
-                                      control_out_buffer, this->real_control_packet_size_);
 
 
-
-      
 uint8_t val = 0x00;
 if (this->pending_human_sensing_.has_value()) {
   this->current_human_sensing_ = this->pending_human_sensing_.value();
@@ -705,6 +700,16 @@ if (this->pending_human_sensing_.has_value()) {
 if (this->current_human_sensing_ == 1) val = 0x47;
 else if (this->current_human_sensing_ == 2) val = 0x87;
 control_out_buffer[7] = val;
+
+    
+  return haier_protocol::HaierMessage(haier_protocol::FrameType::CONTROL,
+                                      (uint16_t) hon_protocol::SubcommandsControl::SET_GROUP_PARAMETERS,
+                                      control_out_buffer, this->real_control_packet_size_);
+
+
+
+      
+
       
 
 
