@@ -692,14 +692,12 @@ haier_protocol::HaierMessage HonClimate::get_control_message() {
   this->health_mode_ = (SwitchState) ((uint8_t) this->health_mode_ & 0b01);
 
 
-uint8_t val = 0x00;
 if (this->pending_human_sensing_.has_value()) {
   this->current_human_sensing_ = this->pending_human_sensing_.value();
   this->pending_human_sensing_.reset();
 }
-if (this->current_human_sensing_ == 1) val = 0x47;
-else if (this->current_human_sensing_ == 2) val = 0x87;
-control_out_buffer[7] = val;
+control_out_buffer[7] = (control_out_buffer[7] & 0x3F) | (this->current_human_sensing_ << 6);
+
 
     
   return haier_protocol::HaierMessage(haier_protocol::FrameType::CONTROL,
@@ -1162,6 +1160,15 @@ void HonClimate::fill_control_messages_queue_() {
                                           this->get_health_mode() ? ONE_BUF : ZERO_BUF, 2);
     this->health_mode_ = (SwitchState) ((uint8_t) this->health_mode_ & 0b01);
   }
+
+
+
+    
+if (!this->pending_human_sensing_.has_value()) {
+  this->current_human_sensing_ = (packet_buffer[9] >> 6) & 0x03;
+}
+
+    
   // Climate mode
   ClimateMode climate_mode = this->mode;
   bool new_power = this->mode != CLIMATE_MODE_OFF;
